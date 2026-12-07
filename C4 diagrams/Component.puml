@@ -1,0 +1,41 @@
+@startuml C4_Component_Bookings
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4 Component Bookings Module
+
+Container(bookings_module, "Bookings Module", "Django App", "Управление бронированиями парковочных мест") {
+    Component(booking_api, "Booking API", "REST Views/Serializers", "CRUD операции с бронированиями,\nвалидация входных данных")
+    Component(booking_service, "Booking Service", "Business Logic", "Создание/отмена бронирований,\nпроверка доступности,\nразрешение конфликтов")
+    Component(availability_checker, "Availability Checker", "Range Query Engine", "Проверка пересечений временных интервалов,\nработа с Exclusion Constraints")
+    Component(calendar_service, "Calendar Service", "Date/Time Utils", "Генерация календаря доступности,\nуправление временными слотами")
+    Component(conflict_resolver, "Conflict Resolver", "Transaction Manager", "Обработка конкурентных запросов,\natomicity операций")
+    Component(notification_handler, "Notification Handler", "Event Dispatcher", "Отправка уведомлений о статусе\nбронирования")
+    Component(booking_models, "Booking Models", "Django ORM Models", "Модели: Booking, BookingSlot,\nBookingStatus")
+}
+
+System_Boundary(external_systems, "External Systems") {
+    ComponentDb(postgres, "PostgreSQL + PostGIS", "Database", "Хранение бронирований,\nexclusion constraints,\ngeo-индексы")
+    ComponentDb(redis, "Redis", "Cache", "Кэширование результатов\nпроверки доступности")
+    Component(payments_system, "Payments System", "External API", "Эскроу, холдирование средств,\nтранзакции")
+    Component(parkings_system, "Parkings System", "External API", "Данные о парковках,\nдоступность мест,\nтарифы")
+    Component(accounts_system, "Accounts System", "External API", "Аутентификация пользователей,\nпрофили")
+    Component(notifications_system, "Notifications System", "External API", "Email/SMS/Push уведомления")
+}
+
+Rel(booking_api, booking_service, "Делегирует бизнес-логику")
+Rel(booking_service, availability_checker, "Проверяет доступность")
+Rel(booking_service, conflict_resolver, "Разрешает конфликты")
+Rel(booking_service, calendar_service, "Получает календарь")
+Rel(booking_service, notification_handler, "Отправляет уведомления")
+Rel(booking_service, booking_models, "Работает с моделями")
+
+Rel(booking_models, postgres, "Чтение/запись бронирований")
+Rel(availability_checker, postgres, "Выполняет range-запросы\nс exclusion constraints")
+Rel(booking_service, redis, "Кэширует результаты\nпроверки доступности")
+
+Rel(booking_service, payments_system, "Создает холд при бронировании\nподтверждает/отменяет по оплате")
+Rel(booking_service, parkings_system, "Проверяет доступность парковки\nполучает тарифы")
+Rel(booking_api, accounts_system, "Аутентификация пользователя\nполучение профиля")
+Rel(notification_handler, notifications_system, "Отправляет email/SMS/push")
+
+@enduml

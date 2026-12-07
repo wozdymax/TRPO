@@ -1,0 +1,41 @@
+@startuml C4_Container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title C4 Container 
+
+Person(driver, "Водитель")
+Person(owner, "Владелец")
+
+System_Boundary(mono, "PocketParked") {
+    Container(web_app, "Web SPA / Mobile App", "React/Vue + Yandex Maps JS API", "UI поиска, бронирования,\nуправления календарем")
+    Container(django_api, "Django REST API", "Python / Django / DRF", "Бизнес-логика, REST API,\nAuth, Geo-queries")
+    Container(celery_worker, "Celery Workers", "Python / Celery", "Фоновые задачи: уведомления,\nвыплаты, очистка просроченных холдов")
+    
+    ContainerDb(postgres, "PostgreSQL + PostGIS", "Реляционная СУБД", "Парковки, бронирования,\nпользователи, геоданные")
+    ContainerDb(redis, "Redis", "In-Memory Store", "Кэш геозапросов, очереди Celery,\nJWT blacklist, rate-limiting")
+}
+
+System_Boundary(external_systems, "External Systems") {
+    Container(yandex, "Yandex Maps API")
+    Container(payment, "Платежный шлюз")
+    Container(notify, "Сервис уведомлений")
+}
+
+Rel(driver, web_app, "Использует (браузер/приложение)")
+Rel(owner, web_app, "Управляет (браузер/приложение)")
+
+Rel(web_app, django_api, "REST API (JSON / GeoJSON)")
+Rel(web_app, yandex, "Загрузка тайлов и маркеров")
+
+Rel(django_api, postgres, "SQL + PostGIS queries\n(Exclusion Constraints)")
+Rel(django_api, redis, "Кэш, токены, pub/sub")
+Rel(django_api, celery_worker, "Async tasks via Redis broker")
+Rel(django_api, payment, "API эскроу / холдирования")
+Rel(django_api, notify, "Trigger уведомлений")
+
+Rel(celery_worker, postgres, "Чтение/запись БД")
+Rel(celery_worker, redis, "Broker + Result backend")
+Rel(celery_worker, payment, "Выплаты владельцам после аренды")
+Rel(celery_worker, notify, "Отправка Email/SMS/Push")
+
+@enduml

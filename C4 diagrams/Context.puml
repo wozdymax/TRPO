@@ -1,0 +1,26 @@
+@startuml C4_Context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title C4 Context
+
+Person(owner, "Владелец парковки", "Сдает место, управляет календарем,\nполучает оплату через эскроу")
+Person(driver, "Водитель", "Ищет парковку на карте,\nбронирует, оплачивает")
+Person(operator, "Оператор платформы", "Разрешает споры, управляет\nпользователями и транзакциями")
+
+System(parking_system, "PocketParked", "Платформа для аренды частных парковок\n(Модульный монолит на Django)")
+
+System_Ext(yandex_maps, "Yandex Maps API", "Геосервис: тайлы карты,\nгеокодирование, маршрутизация")
+System_Ext(payment_gateway, "Платежный шлюз", "Эскроу, холдирование средств,\nвыплаты владельцам")
+System_Ext(notify_service, "Сервис уведомлений\n(GreenSMS / SendGrid)", "Email, SMS, Push-уведомления\nо бронированиях и спорах")
+System_Ext(auth_provider, "OAuth2 Провайдеры\n(Yandex / VK / Google)", "Социальный вход,\nверификация пользователей")
+
+Rel(owner, parking_system, "Управляет местами и календарем")
+Rel(driver, parking_system, "Ищет, бронирует, оплачивает")
+Rel(operator, parking_system, "Администрирует, решает споры")
+
+Rel(parking_system, yandex_maps, "Загружает карту, геокодирует адреса")
+Rel(parking_system, payment_gateway, "Холдирование, списание, payout")
+Rel(parking_system, notify_service, "Триггер уведомлений")
+Rel(parking_system, auth_provider, "Аутентификация через OAuth2")
+
+@enduml
